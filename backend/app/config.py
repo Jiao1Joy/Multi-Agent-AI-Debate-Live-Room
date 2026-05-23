@@ -13,11 +13,11 @@ class Settings:
     # Database
     database_url: str = os.getenv(
         "DATABASE_URL",
-        "postgresql+asyncpg://postgres:postgres@localhost:5432/debate_arena",
+        "mysql+aiomysql://root:root@localhost:3306/debate_arena",
     )
     sync_database_url: str = os.getenv(
         "SYNC_DATABASE_URL",
-        "postgresql+psycopg2://postgres:postgres@localhost:5432/debate_arena",
+        "mysql+pymysql://root:root@localhost:3306/debate_arena",
     )
 
     # ChromaDB

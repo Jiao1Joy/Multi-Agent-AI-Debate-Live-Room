@@ -1,7 +1,7 @@
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
 from app.engine.state import DebateState
-from app.engine.coordinator import build_coordinator_graph
+from app.engine.coordinator import build_coordinator_graph, advance_stage, check_debate_quality, announce_transition
 from app.engine.debater import build_debater_graph
 from app.engine.fact_checker import build_fact_checker_graph
 from app.engine.judge import build_judge_graph
@@ -9,11 +9,11 @@ from app.engine.judge import build_judge_graph
 
 def _coordinator_analyze(state: DebateState) -> DebateState:
     subgraph = build_coordinator_graph()
-    result = subgraph.invoke({"coordinator_instruction": ""})
-    state["coordinator_instruction"] = state.get("coordinator_instruction", "") or result.get("coordinator_instruction", "")
-    state["stage"] = state.get("stage", "opening")
-    state["current_round"] = state.get("current_round", 1)
-    state["current_speaker"] = "pro"
+    result = subgraph.invoke(state)
+    state["coordinator_instruction"] = result.get("coordinator_instruction", "")
+    state["stage"] = result.get("stage", "opening")
+    state["current_round"] = result.get("current_round", 1)
+    state["current_speaker"] = result.get("current_speaker", "pro")
     return state
 
 
@@ -35,25 +35,17 @@ def _fact_check(state: DebateState) -> DebateState:
 
 
 def _coordinator_quality_check(state: DebateState) -> DebateState:
-    subgraph = build_coordinator_graph()
-    check_state = {"messages": state.get("messages", []), "topic_title": state["topic_title"]}
-    result = subgraph.invoke(check_state)
-    state["coordinator_instruction"] = result.get("coordinator_instruction", "")
+    state = check_debate_quality(state)
     return state
 
 
 def _coordinator_advance(state: DebateState) -> DebateState:
-    subgraph = build_coordinator_graph()
-    advance_state = {"stage": state["stage"], "current_round": state.get("current_round", 1), "current_speaker": state["current_speaker"]}
-    result = subgraph.invoke(advance_state)
     old_stage = state["stage"]
-    state["stage"] = result.get("stage", state["stage"])
-    state["current_round"] = result.get("current_round", state.get("current_round", 1))
-    state["current_speaker"] = result.get("current_speaker", state["current_speaker"])
+    state = advance_stage(state)
     if state["stage"] != old_stage:
-        ann_state = {"stage": state["stage"]}
-        ann_result = subgraph.invoke(ann_state)
-        state["coordinator_instruction"] = ann_result.get("coordinator_instruction", "")
+        announce_state = {"stage": state["stage"]}
+        announce_result = announce_transition(announce_state)
+        state["coordinator_instruction"] = announce_result.get("coordinator_instruction", "")
     return state
 
 

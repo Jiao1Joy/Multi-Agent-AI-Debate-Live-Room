@@ -1,7 +1,6 @@
 import uuid
 from datetime import datetime
 from sqlalchemy import Column, String, Text, Integer, Float, DateTime, ForeignKey, Enum as SAEnum
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.db.database import Base
 import enum
@@ -30,7 +29,7 @@ class VoteChoice(str, enum.Enum):
 class DebateTopic(Base):
     __tablename__ = "debate_topics"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     title = Column(String(500), nullable=False)
     background = Column(Text, nullable=False)
     pro_position = Column(String(500), nullable=False)
@@ -46,8 +45,8 @@ class DebateTopic(Base):
 class Debate(Base):
     __tablename__ = "debates"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    topic_id = Column(UUID(as_uuid=True), ForeignKey("debate_topics.id"), nullable=False)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    topic_id = Column(String(36), ForeignKey("debate_topics.id"), nullable=False)
     status = Column(SAEnum(DebateStatus), default=DebateStatus.OPENING)
     started_at = Column(DateTime, default=datetime.utcnow)
     finished_at = Column(DateTime, nullable=True)
@@ -60,8 +59,8 @@ class Debate(Base):
 class DebateRound(Base):
     __tablename__ = "debate_rounds"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    debate_id = Column(UUID(as_uuid=True), ForeignKey("debates.id"), nullable=False)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    debate_id = Column(String(36), ForeignKey("debates.id"), nullable=False)
     stage = Column(String(50), nullable=False)
     round_number = Column(Integer, nullable=False)
     agent_role = Column(String(50), nullable=False)
@@ -75,8 +74,8 @@ class DebateRound(Base):
 class Vote(Base):
     __tablename__ = "votes"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    debate_id = Column(UUID(as_uuid=True), ForeignKey("debates.id"), nullable=False)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    debate_id = Column(String(36), ForeignKey("debates.id"), nullable=False)
     user_token = Column(String(100), nullable=False)
     pre_vote = Column(SAEnum(VoteChoice), nullable=True)
     post_vote = Column(SAEnum(VoteChoice), nullable=True)
@@ -86,8 +85,8 @@ class Vote(Base):
 class JudgeScore(Base):
     __tablename__ = "judge_scores"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    debate_id = Column(UUID(as_uuid=True), ForeignKey("debates.id"), nullable=False)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    debate_id = Column(String(36), ForeignKey("debates.id"), nullable=False)
     logic_score = Column(Float, nullable=False)
     evidence_score = Column(Float, nullable=False)
     rebuttal_score = Column(Float, nullable=False)
